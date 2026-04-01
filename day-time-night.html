@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Clock - Multiple Time Zones</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .timezone-input {
+            padding: 12px 16px;
+            border: 2px solid white;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 350px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+
+        .timezone-input::placeholder {
+            color: #999;
+        }
+
+        .timezone-input:focus {
+            outline: none;
+            background: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .add-btn {
+            padding: 12px 28px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .add-btn:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .add-btn:active {
+            transform: translateY(0);
+        }
+
+        .clocks-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .clock-card {
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .clock-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        /* Day Theme */
+        .clock-card.day-theme {
+            background: linear-gradient(135deg, #fff5e6 0%, #fff9f0 100%);
+        }
+
+        .clock-card.day-theme::before {
+            background: linear-gradient(90deg, #FFD700, #FFA500);
+        }
+
+        .clock-card.day-theme .timezone-name {
+            color: #FF8C00;
+        }
+
+        .clock-card.day-theme .digital-clock {
+            color: #333;
+        }
+
+        .clock-card.day-theme .date-info {
+            color: #666;
+        }
+
+        .clock-card.day-theme .timezone-offset {
+            color: #999;
+        }
+
+        .clock-card.day-theme:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(255, 165, 0, 0.3);
+        }
+
+        /* Night Theme */
+        .clock-card.night-theme {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .clock-card.night-theme::before {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .clock-card.night-theme .timezone-name {
+            color: #64B5F6;
+        }
+
+        .clock-card.night-theme .digital-clock {
+            color: #E0E0E0;
+        }
+
+        .clock-card.night-theme .date-info {
+            color: #B0BEC5;
+        }
+
+        .clock-card.night-theme .timezone-offset {
+            color: #90CAF9;
+        }
+
+        .clock-card.night-theme:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(100, 181, 246, 0.3);
+        }
+
+        .timezone-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: color 0.3s ease;
+        }
+
+        .remove-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            background: #ff5252;
+        }
+
+        .digital-clock {
+            font-size: 48px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 12px;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.3s ease;
+        }
+
+        .date-info {
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 12px;
+            transition: color 0.3s ease;
+        }
+
+        .timezone-offset {
+            text-align: center;
+            font-size: 12px;
+            font-style: italic;
+            transition: color 0.3s ease;
+        }
+
+        .presets {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .presets h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .preset-btn {
+            padding: 10px 16px;
+            margin: 6px;
+            background: white;
+            color: #667eea;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .preset-btn:hover {
+            background: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        .preset-btn:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .timezone-input {
+                width: 100%;
+            }
+
+            .clocks-container {
+                grid-template-columns: 1fr;
+            }
+
+            .digital-clock {
+                font-size: 36px;
+            }
+
+            .preset-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕐 Digital Clock - Multiple Time Zones</h1>
+        
+        <div class="controls">
+            <input 
+                type="text" 
+                id="timezoneInput" 
+                placeholder="Enter timezone (e.g., America/New_York, Europe/London, Asia/Tokyo)"
+                class="timezone-input"
+            >
+            <button id="addBtn" class="add-btn">Add Timezone</button>
+        </div>
+
+        <div id="clocksContainer" class="clocks-container">
+            <!-- Clocks will be dynamically added here -->
+        </div>
+
+        <div class="presets">
+            <h3>Quick Add:</h3>
+            <button class="preset-btn" data-tz="America/New_York">New York</button>
+            <button class="preset-btn" data-tz="Europe/London">London</button>
+            <button class="preset-btn" data-tz="Europe/Paris">Paris</button>
+            <button class="preset-btn" data-tz="Asia/Tokyo">Tokyo</button>
+            <button class="preset-btn" data-tz="Australia/Sydney">Sydney</button>
+            <button class="preset-btn" data-tz="Asia/Dubai">Dubai</button>
+            <button class="preset-btn" data-tz="America/Los_Angeles">Los Angeles</button>
+            <button class="preset-btn" data-tz="Asia/Singapore">Singapore</button>
+            <button class="preset-btn" data-tz="Asia/Qatar">Doha, Qatar</button>
+            <button class="preset-btn" data-tz="Asia/Muscat">Muscat, Oman</button>
+            <button class="preset-btn" data-tz="Asia/Kolkata">Kerala, India</button>
+        </div>
+    </div>
+
+    <script>
+        let app;
+
+        class TimezoneClockApp {
+            constructor() {
+                this.timezones = [];
+                this.init();
+            }
+
+            init() {
+                this.loadTimezones();
+                this.setupEventListeners();
+                this.startClocks();
+            }
+
+            setupEventListeners() {
+                const addBtn = document.getElementById('addBtn');
+                const input = document.getElementById('timezoneInput');
+
+                if (addBtn) {
+                    addBtn.addEventListener('click', () => this.addTimezone());
+                }
+                
+                if (input) {
+                    input.addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.addTimezone();
+                        }
+                    });
+                }
+
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const tz = e.target.getAttribute('data-tz');
+                        this.addTimezone(tz);
+                    });
+                });
+            }
+
+            addTimezone(timezone = null) {
+                const input = document.getElementById('timezoneInput');
+                const tzName = timezone || (input ? input.value.trim() : '');
+
+                if (!tzName) {
+                    alert('Please enter a timezone');
+                    return;
+                }
+
+                // Validate timezone
+                if (!this.isValidTimezone(tzName)) {
+                    alert(`"${tzName}" is not a valid timezone. Try: America/New_York, Europe/London, Asia/Tokyo`);
+                    return;
+                }
+
+                // Check for duplicates
+                if (this.timezones.includes(tzName)) {
+                    alert(`${tzName} is already added`);
+                    return;
+                }
+
+                this.timezones.push(tzName);
+                this.saveTimezones();
+                this.renderClock(tzName);
+                if (input) {
+                    input.value = '';
+                }
+            }
+
+            isValidTimezone(tz) {
+                try {
+                    Intl.DateTimeFormat(undefined, { timeZone: tz });
+                    return true;
+                } catch (ex) {
+                    return false;
+                }
+            }
+
+            renderClock(timezone) {
+                const container = document.getElementById('clocksContainer');
+                
+                // Check if clock already exists
+                if (document.getElementById(`clock-${timezone}`)) {
+                    return;
+                }
+
+                const clockCard = document.createElement('div');
+                clockCard.className = 'clock-card';
+                clockCard.id = `clock-${timezone}`;
+
+                clockCard.innerHTML = `
+                    <div class="timezone-name">
+                        <span>${timezone.replace(/_/g, ' ')}</span>
+                        <button class="remove-btn" data-tz="${timezone}">Remove</button>
+                    </div>
+                    <div class="digital-clock" id="time-${timezone}">--:--:--</div>
+                    <div class="date-info" id="date-${timezone}"></div>
+                    <div class="timezone-offset" id="offset-${timezone}"></div>
+                `;
+
+                container.appendChild(clockCard);
+                
+                // Attach remove button listener
+                const removeBtn = clockCard.querySelector('.remove-btn');
+                removeBtn.addEventListener('click', () => this.removeTimezone(timezone));
+
+                this.updateClock(timezone);
+            }
+
+            removeTimezone(timezone) {
+                this.timezones = this.timezones.filter(tz => tz !== timezone);
+                this.saveTimezones();
+                
+                const element = document.getElementById(`clock-${timezone}`);
+                if (element) {
+                    element.remove();
+                }
+            }
+
+            updateClock(timezone) {
+                const now = new Date();
+                const formatter = new Intl.DateTimeFormat('en-US', {
+                    timeZone: timezone,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+
+                const dateFormatter = new Intl.DateTimeFormat('en-US', {
+                    timeZone: timezone,
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+
+                const timeString = formatter.format(now);
+                const dateString = dateFormatter.format(now);
+
+                const timeEl = document.getElementById(`time-${timezone}`);
+                const dateEl = document.getElementById(`date-${timezone}`);
+                const offsetEl = document.getElementById(`offset-${timezone}`);
+
+                if (timeEl) timeEl.textContent = timeString;
+                if (dateEl) dateEl.textContent = dateString;
+                if (offsetEl) offsetEl.textContent = `UTC ${this.getTimezoneOffset(timezone)}`;
+
+                // Update theme based on time of day
+                this.updateTheme(timezone, timeString);
+            }
+
+            updateTheme(timezone, timeString) {
+                const clockCard = document.getElementById(`clock-${timezone}`);
+                if (!clockCard) return;
+
+                const hour = parseInt(timeString.split(':')[0]);
+
+                // Night: 19:00 (7 PM) to 05:59 (5:59 AM)
+                // Day: 06:00 (6 AM) to 18:59 (6:59 PM)
+                if (hour >= 6 && hour < 19) {
+                    clockCard.classList.remove('night-theme');
+                    clockCard.classList.add('day-theme');
+                } else {
+                    clockCard.classList.remove('day-theme');
+                    clockCard.classList.add('night-theme');
+                }
+            }
+
+            getTimezoneOffset(timezone) {
+                const now = new Date();
+                const utcDate = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }));
+                const tzDate = new Date(now.toLocaleString('en-US', { timeZone: timezone }));
+                
+                const offset = (tzDate - utcDate) / (1000 * 60 * 60);
+                const sign = offset >= 0 ? '+' : '';
+                
+                return `${sign}${offset.toString().padStart(offset < 0 ? 3 : 2, '0')}:00`;
+            }
+
+            startClocks() {
+                this.updateAllClocks();
+                setInterval(() => this.updateAllClocks(), 1000);
+            }
+
+            updateAllClocks() {
+                this.timezones.forEach(tz => this.updateClock(tz));
+            }
+
+            saveTimezones() {
+                localStorage.setItem('timezones', JSON.stringify(this.timezones));
+            }
+
+            loadTimezones() {
+                const saved = localStorage.getItem('timezones');
+                if (saved) {
+                    try {
+                        this.timezones = JSON.parse(saved);
+                        this.timezones.forEach(tz => this.renderClock(tz));
+                    } catch (e) {
+                        console.error('Error loading timezones:', e);
+                        this.timezones = [];
+                    }
+                }
+            }
+        }
+
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', function() {
+            app = new TimezoneClockApp();
+        });
+    </script>
+</body>
+</html>
